@@ -1,0 +1,4 @@
+Relecteur : Prénom Nom
+Date : 11/12/2026
+Avis : approuvé / modifications demandées
+Commentaires : ...
