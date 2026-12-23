@@ -1,0 +1,43 @@
+name: Image Docker
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mon-app-php:${{ github.ref_name }}
+
+    steps:
+      - name: 1. Recuperer le depot
+        uses: actions/checkout@v6
+
+      - name: 2. Construire l'image avec le tag Git
+        run: docker build --pull -t "$IMAGE" .
+
+      - name: 3. Se connecter au registre
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+
+      - name: 4. Publier l'image
+        run: docker push "$IMAGE"
+
+      - name: 5. Executer le conteneur
+        run: docker run -d --name test -p 8080:80 "$IMAGE"
+
+      - name: 6. Verifier /health.php
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS http://localhost:8080/health.php | grep -q '"status":"ok"'; then
+              echo "Statut : ok"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "ECHEC : le statut n'est pas ok"
+          docker logs test
+          exit 1
